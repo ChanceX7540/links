@@ -1,17 +1,17 @@
 /* 互通 · Service Worker（离线外壳 + 自动更新） */
-const VERSION = 'link-v1.0.0';
+const VERSION = 'link-v1.1.0';
 const SHELL = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.webmanifest',
-  './vendor/supabase.js',
-  './vendor/leaflet.js',
-  './vendor/leaflet.css',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png'
+  './supabase.js',
+  './leaflet.js',
+  './leaflet.css',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {
