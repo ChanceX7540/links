@@ -56,7 +56,7 @@
 3. GitHub Pages 自动构建，约 1 分钟
 4. 手机杀掉 App 重开（新版 Service Worker 接管）
 
-> 资源是「缓存优先」，所以每次改动都要把 `sw.js` 里的 `VERSION` 加一（当前 `link-v1.4.0`），否则手机可能还跑旧文件。
+> 资源是「缓存优先」，所以每次改动都要把 `sw.js` 里的 `VERSION` 加一（当前 `link-v1.5.0`），否则手机可能还跑旧文件。
 
 ---
 
@@ -92,7 +92,7 @@ links/
 ├── index.html           界面结构（含手绘小图案 SVG）
 ├── styles.css           样式（奶油底 + 粉彩主题，自动深色模式）
 ├── app.js               全部逻辑（含内置服务器配置 DEFAULT_CFG、撤回逻辑）
-├── sw.js                Service Worker（离线外壳，当前版本 link-v1.4.0）
+├── sw.js                Service Worker（离线外壳，当前版本 link-v1.5.0）
 ├── manifest.webmanifest PWA 配置
 ├── _headers             安全响应头（GitHub Pages 不读，留给其他托管用）
 ├── *.png                应用图标（4 个，同一套小图案）
@@ -101,3 +101,14 @@ links/
 ```
 
 > 地图功能已移除，`leaflet.js` / `leaflet.css` 也已删除，仓库里不再有定位相关代码。
+
+## 加固（建议做一次）
+
+`supabase/hardening.sql` → Supabase 控制台 → SQL Editor → 全文粘贴 → Run。它做四件事：
+
+1. 把「登录即可读写」收紧成**只白名单里的账号**能读写（白名单自动从现有数据里取，正常就是你们两台）
+2. 撤回的 2 分钟限制**写进数据库**（前端改代码也绕不过）
+3. 私有桶按人收口：只能写自己 uid 目录下的文件
+4. 不删任何数据
+
+跑完在 SQL Editor 里验一下：`select user_id, note from public.members;` 应该正好两行。

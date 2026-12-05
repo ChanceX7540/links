@@ -360,3 +360,10 @@ textarea{resize:none}
 .msg[data-state="failed"] .bubble{outline:1.5px solid var(--danger);outline-offset:1px;animation:none}
 .msg[data-state="failed"] .time{color:var(--danger);font-weight:600}
 .msg[data-state="failed"]{cursor:pointer}
+/* ══ 图片签名过期 / 加载失败 ══ */
+.bubble.img.broken{min-width:140px;min-height:96px;background:var(--fill);position:relative}
+.bubble.img.broken::after{
+  content:'图片暂时打不开';position:absolute;inset:0;display:grid;place-items:center;
+  font-size:12px;color:var(--sub);
+}
+.bubble.img.broken img{display:none}

@@ -109,7 +109,11 @@ async function boot() {
 function applyViewport() {
   const vv = window.visualViewport;
   const set = () => {
-    document.documentElement.style.setProperty('--app-h', (vv ? vv.height : window.innerHeight) + 'px');
+    const h = vv ? vv.height : window.innerHeight;
+    document.documentElement.style.setProperty('--app-h', h + 'px');
+    const kb = !!(vv && vv.height < window.innerHeight - 80); // 键盘弹起
+    if (kb) document.documentElement.style.setProperty('--safe-b', '0px');
+    else document.documentElement.style.removeProperty('--safe-b');
   };
   set();
   if (vv) {
@@ -349,7 +353,12 @@ function msgEl(m, prev) {
       img.onclick = () => openViewer(img.src);
       b.appendChild(img);
       stack.appendChild(b);
-      signUrl(m.file_path).then(u => { if (u) img.src = u; });
+      img.onerror = async () => {
+        img.onerror = null;
+        const u = await signUrl(m.file_path, true);
+        if (u) img.src = u; else b.classList.add('broken');
+      };
+      signUrl(m.file_path).then(u => { if (u) img.src = u; else b.classList.add('broken'); });
     } else {
       const b = document.createElement('div');
       b.className = 'bubble file';
@@ -441,11 +450,17 @@ function scrollChat(smooth) {
   el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
 }
 
-async function signUrl(path) {
-  if (state.signed[path]) return state.signed[path];
-  const { data, error } = await state.sb.storage.from('files').createSignedUrl(path, 60 * 60 * 24 * 7);
+const SIGN_TTL = 60 * 60 * 24 * 7;        // 7 天
+const SIGN_MARGIN = 60 * 60;              // 到期前 1 小时重签
+
+async function signUrl(path, force) {
+  if (!path) return null;
+  const c = state.signed[path];
+  const now = Date.now() / 1000;
+  if (!force && c && c.exp - now > SIGN_MARGIN) return c.url;
+  const { data, error } = await state.sb.storage.from('files').createSignedUrl(path, SIGN_TTL);
   if (error || !data) return null;
-  state.signed[path] = data.signedUrl;
+  state.signed[path] = { url: data.signedUrl, exp: now + SIGN_TTL };
   return data.signedUrl;
 }
 
@@ -497,8 +512,15 @@ async function deliver(m) {
     const res = await state.sb.from('messages').insert(payload).select().single();
     error = res.error; data = res.data;
   } catch (e) { error = e; }
+  // 23505 = 主键已存在：上一次请求其实写进去了，只是响应丢了，按成功处理
+  const dup = error && (error.code === '23505' || /duplicate key/i.test(error.message || ''));
   if (!error && data) {
     Object.assign(m, data, { __state: 'sent' });
+    updateMessageEl(m);
+    return true;
+  }
+  if (dup) {
+    m.__state = 'sent';
     updateMessageEl(m);
     return true;
   }
