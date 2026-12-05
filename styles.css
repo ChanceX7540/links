@@ -3,19 +3,23 @@
    ══════════════════════════════════════════════════ */
 
 :root{
-  --bg:#f2f2f7;
+  --bg:#fff8f2;
   --card:#ffffff;
-  --card-2:#ffffff;
-  --text:#000000;
-  --text-2:#6e6e73;
-  --sub:#8e8e93;
-  --line:rgba(60,60,67,.13);
-  --fill:rgba(118,118,128,.12);
-  --accent:#0a84ff;
-  --accent-ink:#ffffff;
+  --card-2:#fffdfb;
+  --text:#4a3b36;
+  --text-2:#7d6a63;
+  --sub:#a3908a;
+  --line:rgba(122,96,84,.14);
+  --fill:rgba(255,190,205,.22);
+  --accent:#ff9fba;
+  --accent-ink:#4a3b36;
   --bubble-in:#ffffff;
-  --danger:#ff3b30;
-  --ok:#34c759;
+  --danger:#ef6b6b;
+  --ok:#4ec18a;
+  --fur:#ffffff;
+  --ink:#5a463f;
+  --blush:#ffc2d1;
+  --blob:#ffe6ee;
   --safe-t:env(safe-area-inset-top,0px);
   --safe-b:env(safe-area-inset-bottom,0px);
   --app-h:100dvh;
@@ -24,15 +28,19 @@
 
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#0b0b0d;
-    --card:#1c1c1e;
-    --card-2:#242427;
-    --text:#f5f5f7;
-    --text-2:#a1a1aa;
-    --sub:#8e8e93;
-    --line:rgba(84,84,88,.5);
-    --fill:rgba(118,118,128,.26);
-    --bubble-in:#26262a;
+    --bg:#1b1614;
+    --card:#262020;
+    --card-2:#2b2321;
+    --text:#f3e7e1;
+    --text-2:#c9b6ae;
+    --sub:#9b8880;
+    --line:rgba(255,220,225,.14);
+    --fill:rgba(255,160,185,.14);
+    --bubble-in:#2a2321;
+    --fur:#3a2f2c;
+    --ink:#f0ded6;
+    --blush:#8c5566;
+    --blob:#3b2b31;
   }
 }
 
@@ -122,9 +130,10 @@ textarea{resize:none}
 .msg{display:flex;gap:8px;margin:3px 0;max-width:100%;align-items:flex-start}
 .msg.out{flex-direction:row-reverse}
 .msg .av{
-  flex:0 0 26px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
-  font-size:11.5px;font-weight:700;color:#fff;margin-top:2px;
+  flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  overflow:hidden;margin-top:2px;background:var(--card);
 }
+.msg .av svg{width:100%;height:100%;display:block}
 .msg .av.ghost{visibility:hidden}
 .msg .stack{display:flex;flex-direction:column;gap:3px;max-width:76%}
 .msg.out .stack{align-items:flex-end}
@@ -234,33 +243,6 @@ textarea{resize:none}
 .empty{text-align:center;color:var(--sub);font-size:14px;line-height:1.7;padding:56px 24px}
 .empty.hidden{display:none}
 
-/* 地图 */
-.map-wrap{position:absolute;inset:0}
-#map{position:absolute;inset:0;background:var(--fill)}
-.leaflet-container{font-family:inherit;background:var(--fill)}
-.leaflet-control-attribution{font-size:9px !important;opacity:.65}
-.map-card{
-  position:absolute;left:12px;right:12px;bottom:calc(14px + var(--safe-b));z-index:500;
-  background:color-mix(in srgb, var(--card) 86%, transparent);
-  backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);
-  border:1px solid var(--line);border-radius:20px;padding:12px 14px 10px;
-  box-shadow:0 12px 32px rgba(0,0,0,.16);
-}
-.loc-row{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:14.5px}
-.loc-row .dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;box-shadow:0 0 0 3px rgba(0,0,0,.06)}
-.loc-row .loc-name{font-weight:600;min-width:44px}
-.loc-row .loc-time{color:var(--sub);font-size:12.5px;margin-left:auto;text-align:right}
-.loc-dist{font-size:12.5px;color:var(--sub);padding:2px 0 6px 18px}
-.share-row{display:flex;align-items:center;justify-content:space-between;
-  border-top:1px solid var(--line);margin-top:6px;padding-top:10px;font-size:15px;font-weight:500}
-.switch{position:relative;display:inline-block;width:51px;height:31px;flex:0 0 51px}
-.switch input{position:absolute;opacity:0;width:0;height:0}
-.switch .track{position:absolute;inset:0;background:var(--fill);border-radius:31px;transition:background .22s}
-.switch .knob{position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
-  box-shadow:0 2px 5px rgba(0,0,0,.22);transition:transform .22s cubic-bezier(.3,1.4,.6,1)}
-.switch input:checked + .track{background:var(--ok)}
-.switch input:checked + .track .knob{transform:translateX(20px)}
-
 /* ── 底部标签栏 ── */
 .tabbar{
   flex:0 0 auto;display:flex;align-items:stretch;
@@ -325,13 +307,36 @@ textarea{resize:none}
   backdrop-filter:blur(10px);
 }
 
-/* ── 地图标记 ── */
-.pin-wrap{background:none;border:0}
-.pin{
-  width:34px;height:34px;border-radius:50%;border:3px solid #fff;
-  box-shadow:0 3px 12px rgba(0,0,0,.35);
-  display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700;
-  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
-  transition:transform .2s;
+/* ══ 主题：奶油底 + 轻手绘（原创图案） ══ */
+.sprite{position:absolute;width:0;height:0;overflow:hidden}
+.empty-cute{display:block;width:84px;height:84px;margin:0 auto 14px;opacity:.95}
+.chat-scroll{background:
+  radial-gradient(circle at 12% 6%, rgba(255,214,224,.5), transparent 44%),
+  radial-gradient(circle at 88% 24%, rgba(206,235,228,.45), transparent 46%),
+  radial-gradient(circle at 42% 94%, rgba(255,232,201,.45), transparent 46%)}
+@media (prefers-color-scheme: dark){
+  .chat-scroll{background:
+    radial-gradient(circle at 12% 6%, rgba(255,159,186,.10), transparent 44%),
+    radial-gradient(circle at 88% 24%, rgba(168,216,200,.09), transparent 46%),
+    radial-gradient(circle at 42% 94%, rgba(255,201,139,.08), transparent 46%)}
 }
-.pin:active{transform:scale(.94)}
+.msg-recall{
+  align-self:center;font-size:12.5px;color:var(--sub);background:var(--fill);
+  padding:4px 12px;border-radius:12px;margin:7px auto;max-width:82%;text-align:center;
+}
+.msg.out{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.msg.pressing .bubble{transform:scale(.96);filter:brightness(.96)}
+.bubble{box-shadow:0 1px 2px rgba(122,96,84,.05)}
+.msg.out .bubble{box-shadow:0 3px 12px rgba(255,159,186,.32)}
+.msg.in .bubble{border:1px solid var(--line)}
+.msg .av{box-shadow:0 0 0 2px var(--card)}
+.send-btn{box-shadow:0 4px 12px rgba(255,159,186,.42)}
+.btn.primary{box-shadow:0 6px 18px rgba(255,159,186,.38)}
+.add-btn{box-shadow:0 4px 12px rgba(255,159,186,.34)}
+.field input:focus,.field textarea:focus{box-shadow:0 0 0 3px rgba(255,159,186,.22)}
+.add-row input:focus{box-shadow:0 0 0 3px rgba(255,159,186,.2)}
+.todo,.note{border-radius:18px}
+.topbar h1{letter-spacing:-.5px}
+.sheet{border-top:2px solid var(--fill)}
+.chat-empty{text-align:center;color:var(--sub);font-size:13.5px;line-height:1.9;padding:54px 24px 0}
+.chat-empty .empty-cute{width:96px;height:96px;margin-bottom:16px;opacity:.9}

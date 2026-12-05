@@ -40,15 +40,6 @@ create table if not exists public.notes (
   updated_at  timestamptz not null default now()
 );
 
-create table if not exists public.locations (
-  user_id     uuid primary key references auth.users(id) on delete cascade,
-  name        text,
-  lat         double precision not null,
-  lng         double precision not null,
-  accuracy    double precision,
-  updated_at  timestamptz not null default now()
-);
-
 create index if not exists messages_created_idx on public.messages (created_at desc);
 create index if not exists notes_updated_idx on public.notes (updated_at desc);
 
@@ -56,23 +47,19 @@ create index if not exists notes_updated_idx on public.notes (updated_at desc);
 alter table public.messages  enable row level security;
 alter table public.todos     enable row level security;
 alter table public.notes     enable row level security;
-alter table public.locations enable row level security;
 
 drop policy if exists "auth_all_messages"  on public.messages;
 drop policy if exists "auth_all_todos"     on public.todos;
 drop policy if exists "auth_all_notes"     on public.notes;
-drop policy if exists "auth_all_locations" on public.locations;
 
 create policy "auth_all_messages"  on public.messages  for all to authenticated using (true) with check (true);
 create policy "auth_all_todos"     on public.todos     for all to authenticated using (true) with check (true);
 create policy "auth_all_notes"     on public.notes     for all to authenticated using (true) with check (true);
-create policy "auth_all_locations" on public.locations for all to authenticated using (true) with check (true);
 
 -- ── 实时推送 ─────────────────────────────────────────
 alter table public.messages  replica identity full;
 alter table public.todos     replica identity full;
 alter table public.notes     replica identity full;
-alter table public.locations replica identity full;
 
 do $$ begin
   alter publication supabase_realtime add table public.messages;
@@ -84,10 +71,6 @@ exception when duplicate_object then null; end $$;
 
 do $$ begin
   alter publication supabase_realtime add table public.notes;
-exception when duplicate_object then null; end $$;
-
-do $$ begin
-  alter publication supabase_realtime add table public.locations;
 exception when duplicate_object then null; end $$;
 
 -- ── 文件存储桶：files（私有）──────────────────────────

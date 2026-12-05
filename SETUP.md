@@ -1,6 +1,6 @@
 # 互通 · 说明与维护
 
-两台 iPhone 之间的私密通道：文字/图片/文件、共享待办、共享笔记、互相看位置。
+两台 iPhone 之间的私密通道：文字/图片/文件（可撤回）、共享待办、共享笔记。
 它是 PWA（网页应用），添加到主屏幕后全屏运行，和原生 App 几乎没区别。
 
 **线上地址**：https://chancex7540.github.io/links/
@@ -25,34 +25,35 @@
 4. 用各自账号登录（两台手机登**不同**的账号）
 5. 第一次登录会让你填名字 —— 填对方能认出来的
 
-> iOS 的定位权限跟着「Safari 网站」走：设置 → 隐私与安全性 → 定位服务 → Safari 网站。
-
 ---
 
 ## 日常使用
 
 | 想做的事 | 怎么操作 |
 |---|---|
-| 发文字 | 底部输入框 → 右侧蓝色 ↑ |
+| 发文字 | 底部输入框 → 右侧粉色 ↑ |
 | 发照片 | 输入框左边 **＋** → 拍照 / 照片图库（自动压缩） |
 | 发文件 | **＋** → 文件 |
 | 看大图 | 点聊天里的图片 |
+| 撤回消息 | 长按自己刚发的那条 → 撤回（**2 分钟内**，双方同时消失） |
 | 加待办 | 清单页 → 输入 → 回车；点圆圈打勾，点 ✕ 删除 |
 | 写笔记 | 笔记页 → 新建；边打边自动保存 |
-| 看位置 | 地图页 → 打开「共享我的位置」→ 允许定位 |
 
-位置只在开关打开时上报，关掉立即从服务器删除；App 退到后台 iOS 会暂停更新，重开自动恢复。
+撤回后两边都只留一行灰字「你撤回了一条消息 / 对方撤回了一条消息」，原内容在服务器上也会被清空。
+超过 2 分钟长按只提示「撤不回了」，不会动数据。
 
 ---
 
 ## 改代码后怎么更新
 
-1. 改 `C:\Users\Merry Christmas\Apps\link-app\` 里的 `index.html` / `app.js` / `styles.css`
-2. 复制到 `dist\`（**扁平结构**：所有文件在同一层，没有子文件夹）
-3. GitHub 仓库 → **Code** → **添加文件 → 上传文件** → 把改过的文件拖进去 → **提交更改**
-4. 手机下拉刷新或杀掉 App 重开。Pages 缓存最长 10 分钟
+代码在本机 `C:\Users\Merry Christmas\Apps\links\`（就是 GitHub 仓库的克隆，`git remote` 已配好密钥）。
 
-> **目录必须扁平**。GitHub 网页上传不支持拖文件夹，所以 `icons/`、`vendor/` 里的文件现在都直接放在根目录，代码里的引用也去掉了前缀。
+1. 改文件
+2. `git add -A && git commit -m "说明" && git push`
+3. GitHub Pages 自动构建，约 1 分钟
+4. 手机杀掉 App 重开（新版 Service Worker 接管）
+
+> 资源是「缓存优先」，所以每次改动都要把 `sw.js` 里的 `VERSION` 加一（当前 `link-v1.2.0`），否则手机可能还跑旧文件。
 
 ---
 
@@ -67,11 +68,11 @@
 **图片一直空白 / 上传失败**
 → `files` 存储桶或策略没建好，重跑 `schema.sql`。
 
-**地图一片空白**
-→ 高德瓦片偶尔抽风，会自动回退 OpenStreetMap。隔一会儿切回地图页重试，不影响位置数据。
+**撤回没反应**
+→ 只有自己发的、2 分钟内的消息能撤；超过就只提示。若提示「撤回失败」，多半是网络断了，重连后重试。
 
 **整页白屏**
-→ 多半是上传漏了文件。仓库根目录应有：`index.html` `app.js` `styles.css` `sw.js` `manifest.webmanifest` `supabase.js` `leaflet.js` `leaflet.css` 和 4 个 png。
+→ 多半是仓库里缺文件。根目录应有：`index.html` `app.js` `styles.css` `sw.js` `manifest.webmanifest` `supabase.js` 和 4 个 png。
 
 **免费额度**
 → 500MB 数据库 + 1GB 文件存储。唯一注意：Supabase 免费项目**连续 7 天无人访问会暂停**，后台点 **Restore** 即可，数据不丢。
@@ -84,16 +85,16 @@
 ## 文件说明
 
 ```
-link-app/
-├── index.html           界面结构
-├── styles.css           样式（iOS 风格，自动深色模式）
-├── app.js               全部逻辑（含内置服务器配置 DEFAULT_CFG）
-├── sw.js                Service Worker（离线外壳，当前版本 link-v1.1.0）
+links/
+├── index.html           界面结构（含手绘小图案 SVG）
+├── styles.css           样式（奶油底 + 粉彩主题，自动深色模式）
+├── app.js               全部逻辑（含内置服务器配置 DEFAULT_CFG、撤回逻辑）
+├── sw.js                Service Worker（离线外壳，当前版本 link-v1.2.0）
 ├── manifest.webmanifest PWA 配置
 ├── _headers             安全响应头（GitHub Pages 不读，留给其他托管用）
-├── *.png                应用图标（4 个）
+├── *.png                应用图标（4 个，同一套小图案）
 ├── supabase.js          supabase-js（本地打包，不依赖 CDN）
-├── leaflet.js/.css      地图库
-├── dist/                待上传副本（扁平，与根目录同构）
 └── supabase/schema.sql  数据库初始化脚本
 ```
+
+> 地图功能已移除，`leaflet.js` / `leaflet.css` 也已删除，仓库里不再有定位相关代码。

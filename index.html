@@ -8,25 +8,34 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="互通">
 <meta name="format-detection" content="telephone=no">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b0d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fff7f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1614" media="(prefers-color-scheme: dark)">
 <title>互通</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
+<!-- ══ 小图案（原创手绘风，非任何现有作品） ══ -->
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="cute" viewBox="0 0 64 64">
+    <circle cx="32" cy="36" r="27" fill="var(--blob)"/>
+    <path d="M15.5 25.5c-2.6-7.4-.6-12.4 3.9-13.2 4-.7 6.6 3.2 7.3 9.1" fill="var(--fur)" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M48.5 25.5c2.6-7.4.6-12.4-3.9-13.2-4-.7-6.6 3.2-7.3 9.1" fill="var(--fur)" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>
+    <ellipse cx="32" cy="37.5" rx="20.5" ry="18.5" fill="var(--fur)" stroke="var(--ink)" stroke-width="2.6"/>
+    <circle cx="24.5" cy="35.5" r="2.7" fill="var(--ink)"/>
+    <circle cx="39.5" cy="35.5" r="2.7" fill="var(--ink)"/>
+    <path d="M29 43.6q3 2.8 6 0" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round"/>
+    <ellipse cx="18.5" cy="42.5" rx="4.6" ry="3" fill="var(--blush)"/>
+    <ellipse cx="45.5" cy="42.5" rx="4.6" ry="3" fill="var(--blush)"/>
+  </symbol>
+</svg>
+
 <!-- ══ 启动遮罩 ══ -->
 <div id="splash" class="splash">
-  <div class="splash-mark">
-    <svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
-      <circle cx="24" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="4"/>
-      <circle cx="40" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="4" opacity=".55"/>
-    </svg>
-  </div>
+  <svg class="splash-mark" viewBox="0 0 64 64" width="86" height="86" aria-hidden="true"><use href="#cute"/></svg>
   <div class="splash-name">互通</div>
 </div>
 
@@ -34,10 +43,7 @@
 <section id="screen-setup" class="screen pane-screen hidden">
   <div class="pane">
     <div class="brand">
-      <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
-        <circle cx="24" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="4"/>
-        <circle cx="40" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="4" opacity=".55"/>
-      </svg>
+      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><use href="#cute"/></svg>
       <span>互通</span>
     </div>
     <h1>连接服务器</h1>
@@ -60,10 +66,7 @@
 <section id="screen-login" class="screen pane-screen hidden">
   <div class="pane">
     <div class="brand">
-      <svg viewBox="0 0 64 64" width="44" height="44" aria-hidden="true">
-        <circle cx="24" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="4"/>
-        <circle cx="40" cy="32" r="15" fill="none" stroke="currentColor" stroke-width="4" opacity=".55"/>
-      </svg>
+      <svg viewBox="0 0 64 64" width="46" height="46" aria-hidden="true"><use href="#cute"/></svg>
       <span>互通</span>
     </div>
     <h1>登录</h1>
@@ -131,7 +134,10 @@
           </button>
         </form>
         <div id="todo-list" class="card-list"></div>
-        <div class="empty" id="todo-empty">还没有待办。<br>上面输入框加一条，两台手机会同时出现。</div>
+        <div class="empty" id="todo-empty">
+          <svg class="empty-cute" viewBox="0 0 64 64" aria-hidden="true"><use href="#cute"/></svg>
+          还没有待办。<br>上面输入框加一条，两台手机会同时出现。
+        </div>
       </div>
     </section>
 
@@ -142,31 +148,9 @@
           <button id="btn-new-note" class="add-btn wide">新建</button>
         </div>
         <div id="note-list" class="card-list"></div>
-        <div class="empty" id="note-empty">还没有笔记。<br>点「新建」写一条，两边都能看到、都能改。</div>
-      </div>
-    </section>
-
-    <!-- 地图 -->
-    <section class="view" id="view-map">
-      <div class="map-wrap"><div id="map"></div></div>
-      <div class="map-card" id="map-card">
-        <div class="loc-row" id="loc-me">
-          <span class="dot" style="background:var(--accent)"></span>
-          <span class="loc-name">我</span>
-          <span class="loc-time">位置未共享</span>
-        </div>
-        <div class="loc-row" id="loc-other">
-          <span class="dot" style="background:hsl(285 70% 58%)"></span>
-          <span class="loc-name">对方</span>
-          <span class="loc-time">位置未共享</span>
-        </div>
-        <div class="loc-dist" id="loc-dist"></div>
-        <div class="share-row">
-          <span>共享我的位置</span>
-          <label class="switch">
-            <input type="checkbox" id="share-switch">
-            <span class="track"><span class="knob"></span></span>
-          </label>
+        <div class="empty" id="note-empty">
+          <svg class="empty-cute" viewBox="0 0 64 64" aria-hidden="true"><use href="#cute"/></svg>
+          还没有笔记。<br>点「新建」写一条，两边都能看到、都能改。
         </div>
       </div>
     </section>
@@ -185,10 +169,6 @@
     <button class="tab" data-view="notes">
       <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.6h9.6L19 9.2v10.2a1.6 1.6 0 0 1-1.6 1.6H5a1.6 1.6 0 0 1-1.6-1.6V6.2A1.6 1.6 0 0 1 5 4.6z"/><path d="M14.2 4.8v4.6h4.6M7.6 12.6h7M7.6 16.2h4.6"/></svg>
       <span>笔记</span>
-    </button>
-    <button class="tab" data-view="map">
-      <svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s6.4-5.6 6.4-10.4A6.4 6.4 0 0 0 5.6 10.6C5.6 15.4 12 21 12 21z"/><circle cx="12" cy="10.4" r="2.4"/></svg>
-      <span>地图</span>
     </button>
   </nav>
 </section>
@@ -210,6 +190,18 @@
       <span>文件</span>
     </button>
     <button class="sheet-item cancel" data-pick="cancel">取消</button>
+  </div>
+</div>
+
+<!-- ══ 消息长按菜单 ══ -->
+<div id="sheet-msg" class="sheet-wrap hidden">
+  <div class="sheet">
+    <div class="sheet-grab"></div>
+    <button class="sheet-item" id="msg-recall">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5h11.5a4.5 4.5 0 0 1 0 9H9"/><path d="M7.5 6.5L3.5 10.5l4 4"/></svg>
+      <span>撤回这条消息</span>
+    </button>
+    <button class="sheet-item cancel" id="msg-cancel">取消</button>
   </div>
 </div>
 
@@ -255,7 +247,6 @@
 <input type="file" id="file-any" class="hidden">
 
 <script src="supabase.js"></script>
-<script src="leaflet.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

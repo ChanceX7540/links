@@ -12,14 +12,14 @@ const DEFAULT_CFG = {
   url: 'https://ukhaccbbuftehspnvmwp.supabase.co',
   key: 'sb_publishable_jzgngZWpCeDk2CLCrQ3ePg_hOLp8Rwl'
 };
-const PALETTE = ['#0a84ff', '#ff375f', '#ff9f0a', '#30d158', '#bf5af2', '#64d2ff', '#ff6482', '#5e5ce6'];
+const PALETTE = ['#ff9fba', '#a8d8c8', '#ffc98b', '#b6c8ff', '#e2b6f0', '#8fd3e8', '#ffab9c', '#f7b8d8'];
+const RECALL_TAG = '\u200b__recalled__';
 
 const state = {
-  sb: null, user: null, name: '', accent: '#0a84ff',
-  partner: null, partnerName: '对方', partnerAccent: 'hsl(285 70% 58%)',
-  messages: [], todos: [], notes: [], locs: {},
-  signed: {}, channel: null, map: null, markers: {}, gcj: true,
-  watchId: null, sharing: false, lastLocPush: 0, lastLocPos: null,
+  sb: null, user: null, name: '', accent: '#ff9fba',
+  partner: null, partnerName: '对方', partnerAccent: '#a8d8c8',
+  messages: [], todos: [], notes: [],
+  signed: {}, channel: null,
   editorId: null, editorDirty: false, saveTimer: null,
   lastDay: '', inited: false, online: false
 };
@@ -52,12 +52,6 @@ const bytes = n => {
   if (n < 1024) return n + ' B';
   if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
   return (n / 1048576).toFixed(1) + ' MB';
-};
-const haversine = (a, b) => {
-  const R = 6371, toR = x => x * Math.PI / 180;
-  const dLat = toR(b.lat - a.lat), dLng = toR(b.lng - a.lng);
-  const x = Math.sin(dLat / 2) ** 2 + Math.cos(toR(a.lat)) * Math.cos(toR(b.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(x));
 };
 function toast(msg, ms = 2200) {
   const el = $('#toast');
@@ -199,7 +193,7 @@ async function enterApp(user) {
 
   show('screen-main');
   bindUI();
-  await Promise.all([loadMessages(), loadTodos(), loadNotes(), loadLocations()]);
+  await Promise.all([loadMessages(), loadTodos(), loadNotes()]);
   subscribe();
   if (!meta.name) {
     openSettings();
@@ -209,6 +203,13 @@ async function enterApp(user) {
 
 function paintAccent(hex) {
   document.documentElement.style.setProperty('--accent', hex);
+  // 浅色强调色配深字、深色强调色配白字，保证可读
+  const c = String(hex || '').replace('#', '');
+  if (c.length === 6) {
+    const r = parseInt(c.slice(0, 2), 16), g = parseInt(c.slice(2, 4), 16), b = parseInt(c.slice(4, 6), 16);
+    const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    document.documentElement.style.setProperty('--accent-ink', lum > 0.62 ? '#4a3b36' : '#ffffff');
+  }
 }
 
 /* ───────── 数据加载 ───────── */
@@ -230,16 +231,6 @@ async function loadNotes() {
   state.notes = data || [];
   renderNotes();
 }
-async function loadLocations() {
-  const { data, error } = await state.sb.from('locations').select('*');
-  if (error) return;
-  state.locs = {};
-  (data || []).forEach(l => { state.locs[l.user_id] = l; });
-  syncPartner();
-  renderMapCard();
-  drawMarkers();
-}
-
 /* ───────── 实时订阅 ───────── */
 function subscribe() {
   const ch = state.sb.channel('room-' + state.user.id, { config: { presence: { key: state.user.id } } });
@@ -250,6 +241,11 @@ function subscribe() {
       state.messages.push(p.new);
       appendMessage(p.new);
       if (p.new.user_id !== state.user.id) syncPartner(p.new.user_id);
+    } else if (p.eventType === 'UPDATE') {
+      const i = state.messages.findIndex(m => m.id === p.new.id);
+      if (i < 0) return;
+      state.messages[i] = p.new;
+      updateMessageEl(p.new);
     } else if (p.eventType === 'DELETE') {
       state.messages = state.messages.filter(m => m.id !== p.old.id);
       renderChat(true);
@@ -282,16 +278,6 @@ function subscribe() {
     }
   });
 
-  ch.on('postgres_changes', { event: '*', schema: 'public', table: 'locations' }, p => {
-    if (p.eventType === 'DELETE') delete state.locs[p.old.user_id];
-    else {
-      state.locs[p.new.user_id] = p.new;
-      if (p.new.user_id !== state.user.id) syncPartner(p.new.user_id);
-    }
-    renderMapCard();
-    drawMarkers();
-  });
-
   ch.on('presence', { event: 'sync' }, () => {
     const keys = Object.keys(ch.presenceState() || {});
     state.online = keys.some(k => k !== state.user.id);
@@ -313,32 +299,29 @@ function syncPartner(id) {
   const mine = PALETTE.indexOf(state.accent);
   state.partnerAccent = PALETTE[h === mine ? (h + 1) % PALETTE.length : h];
   const t = state.todos.find(x => x.user_id === id) || state.notes.find(x => x.user_id === id);
-  const l = state.locs[id];
   if (t && t.author) state.partnerName = t.author;
-  if (l && l.name) state.partnerName = l.name;
-  renderMapCard();
 }
 
 /* ───────── 标签切换 ───────── */
-const TITLES = { chat: '消息', todos: '清单', notes: '笔记', map: '地图' };
+const TITLES = { chat: '消息', todos: '清单', notes: '笔记' };
 function switchView(v) {
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
   $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + v));
   $('#tb-title').textContent = TITLES[v];
   $('#presence').classList.toggle('hidden', v !== 'chat' || !state.online);
-  if (v === 'map') {
-    setTimeout(() => {
-      if (!state.map) initMap();
-      state.map && state.map.invalidateSize();
-      drawMarkers();
-    }, 60);
-  }
   if (v === 'chat') setTimeout(() => scrollChat(false), 60);
 }
 
 /* ───────── 聊天 ───────── */
 function msgEl(m, prev) {
   const out = m.user_id === state.user.id;
+  if (m.body === RECALL_TAG) {
+    const r = document.createElement('div');
+    r.className = 'msg-recall';
+    r.dataset.id = m.id;
+    r.textContent = out ? '你撤回了一条消息' : (m.author || state.partnerName || '对方') + '撤回了一条消息';
+    return r;
+  }
   const wrap = document.createElement('div');
   wrap.className = 'msg ' + (out ? 'out' : 'in');
   wrap.dataset.id = m.id;
@@ -346,8 +329,7 @@ function msgEl(m, prev) {
   const sameAsPrev = prev && prev.user_id === m.user_id && (new Date(m.created_at) - new Date(prev.created_at) < 5 * 60000);
   const av = document.createElement('div');
   av.className = 'av' + (sameAsPrev ? ' ghost' : '');
-  av.style.background = out ? state.accent : state.partnerAccent;
-  av.textContent = (out ? state.name : (m.author || state.partnerName || 'TA')).slice(0, 1);
+  av.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#cute"/></svg>';
   wrap.appendChild(av);
 
   const stack = document.createElement('div');
@@ -416,6 +398,12 @@ function renderChat(full) {
     list.appendChild(msgEl(m, prev));
     prev = m;
   });
+  if (!state.messages.length) {
+    const e = document.createElement('div');
+    e.className = 'chat-empty';
+    e.innerHTML = '<svg class="empty-cute" viewBox="0 0 64 64" aria-hidden="true"><use href="#cute"/></svg>还没有消息。<br>说句话试试，两台手机都能看到。';
+    list.appendChild(e);
+  }
   if (full) scrollChat(false);
   else scrollChat(true);
 }
@@ -483,6 +471,68 @@ async function sendText() {
   const { error } = await state.sb.from('messages').insert(row);
   if (error) { toast('发送失败：' + error.message); }
 }
+
+/* ───────── 撤回 ───────── */
+const RECALL_WINDOW = 2 * 60 * 1000;
+let pressT = null, pressAt = null, sheetMsg = null;
+
+function updateMessageEl(m) {
+  const el = document.querySelector('[data-id="' + m.id + '"]');
+  if (!el) return;
+  el.replaceWith(msgEl(m, null));
+}
+
+async function recallMessage(m) {
+  if (!m || m.user_id !== state.user.id) return;
+  if (Date.now() - new Date(m.created_at).getTime() > RECALL_WINDOW) {
+    toast('超过 2 分钟，撤不回了');
+    return;
+  }
+  const patch = { body: RECALL_TAG, file_path: null, file_name: null, file_size: null, file_type: null };
+  const { error } = await state.sb.from('messages').update(patch).eq('id', m.id);
+  if (error) { toast('撤回失败：' + error.message); return; }
+  Object.assign(m, patch);
+  updateMessageEl(m);
+}
+
+function openMsgSheet(m) {
+  sheetMsg = m;
+  $('#sheet-msg').classList.remove('hidden');
+}
+function closeMsgSheet() {
+  $('#sheet-msg').classList.add('hidden');
+  sheetMsg = null;
+}
+
+$('#chat-list').addEventListener('pointerdown', e => {
+  const el = e.target.closest('.msg.out');
+  if (!el) return;
+  const m = state.messages.find(x => x.id === el.dataset.id);
+  if (!m) return;
+  pressAt = { x: e.clientX, y: e.clientY };
+  clearTimeout(pressT);
+  pressT = setTimeout(() => { el.classList.add('pressing'); openMsgSheet(m); }, 460);
+});
+$('#chat-list').addEventListener('pointermove', e => {
+  if (!pressAt) return;
+  if (Math.hypot(e.clientX - pressAt.x, e.clientY - pressAt.y) > 12) { clearTimeout(pressT); pressAt = null; }
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach(ev =>
+  $('#chat-list').addEventListener(ev, () => {
+    clearTimeout(pressT); pressAt = null;
+    $$('.msg.pressing').forEach(x => x.classList.remove('pressing'));
+  })
+);
+$('#chat-list').addEventListener('contextmenu', e => {
+  const el = e.target.closest('.msg.out');
+  if (!el) return;
+  e.preventDefault();
+  const m = state.messages.find(x => x.id === el.dataset.id);
+  if (m) openMsgSheet(m);
+});
+$('#sheet-msg').addEventListener('click', e => { if (e.target.id === 'sheet-msg') closeMsgSheet(); });
+$('#msg-recall').addEventListener('click', () => { const m = sheetMsg; closeMsgSheet(); if (m) recallMessage(m); });
+$('#msg-cancel').addEventListener('click', closeMsgSheet);
 
 /* 附件 */
 $('#btn-attach').addEventListener('click', () => $('#sheet-attach').classList.remove('hidden'));
@@ -715,161 +765,6 @@ function flashStatus(t) {
   el._t = setTimeout(() => { el.style.opacity = 0; }, 1600);
 }
 
-/* ───────── 地图 / 定位 ───────── */
-/* ── 坐标系：GPS(WGS-84) → 高德瓦片(GCJ-02) ── */
-const PI = Math.PI, AXIS = 6378245.0, EE = 0.00669342162296594323;
-const outOfChina = (lng, lat) => !(lng > 73.66 && lng < 135.05 && lat > 3.86 && lat < 53.55);
-function tLat(x, y) {
-  let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
-  r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
-  r += (20 * Math.sin(y * PI) + 40 * Math.sin(y / 3 * PI)) * 2 / 3;
-  r += (160 * Math.sin(y / 12 * PI) + 320 * Math.sin(y * PI / 30)) * 2 / 3;
-  return r;
-}
-function tLng(x, y) {
-  let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
-  r += (20 * Math.sin(6 * x * PI) + 20 * Math.sin(2 * x * PI)) * 2 / 3;
-  r += (20 * Math.sin(x * PI) + 40 * Math.sin(x / 3 * PI)) * 2 / 3;
-  r += (150 * Math.sin(x / 12 * PI) + 300 * Math.sin(x / 30 * PI)) * 2 / 3;
-  return r;
-}
-function wgs2gcj(lat, lng) {
-  if (outOfChina(lng, lat)) return [lat, lng];
-  let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
-  const radLat = lat / 180 * PI;
-  let magic = Math.sin(radLat);
-  magic = 1 - EE * magic * magic;
-  const sqrtMagic = Math.sqrt(magic);
-  dLat = (dLat * 180) / ((AXIS * (1 - EE)) / (magic * sqrtMagic) * PI);
-  dLng = (dLng * 180) / (AXIS / sqrtMagic * Math.cos(radLat) * PI);
-  return [lat + dLat, lng + dLng];
-}
-const ll = (lat, lng) => (state.gcj ? wgs2gcj(lat, lng) : [lat, lng]);
-
-function initMap() {
-  if (typeof L === 'undefined') return;
-  state.map = L.map('map', { zoomControl: false, attributionControl: true }).setView([34.5, 108.9], 4);
-  // 主瓦片：高德（国内可用）；失败时自动回退 OpenStreetMap（境外更合适）
-  const providers = [
-    {
-      url: 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}',
-      opt: { subdomains: '1234', maxZoom: 18, attribution: '© 高德地图' },
-      gcj: true
-    },
-    {
-      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      opt: { maxZoom: 19, attribution: '© OpenStreetMap' },
-      gcj: false
-    }
-  ];
-  let i = 0, errs = 0;
-  const add = () => {
-    state.gcj = providers[i].gcj;
-    const layer = L.tileLayer(providers[i].url, providers[i].opt).addTo(state.map);
-    layer.on('tileerror', () => {
-      if (++errs >= 4 && i < providers.length - 1) {
-        errs = 0; i++;
-        state.map.removeLayer(layer);
-        add();
-        drawMarkers();
-      }
-    });
-    state.tileLayer = layer;
-  };
-  add();
-}
-
-function drawMarkers() {
-  if (!state.map) return;
-  Object.entries(state.locs).forEach(([id, l]) => {
-    if (typeof l.lat !== 'number' || typeof l.lng !== 'number') return;
-    const pos = ll(l.lat, l.lng);
-    const isMe = id === state.user.id;
-    const color = isMe ? state.accent : state.partnerAccent;
-    const label = isMe ? '我' : (l.name || 'TA').slice(0, 1);
-    const icon = L.divIcon({
-      className: 'pin-wrap',
-      html: `<div class="pin" style="background:${color}">${esc(label)}</div>`,
-      iconSize: [34, 34], iconAnchor: [17, 17]
-    });
-    if (state.markers[id]) state.markers[id].setLatLng(pos).setIcon(icon);
-    else state.markers[id] = L.marker(pos, { icon }).addTo(state.map);
-  });
-  const pts = Object.values(state.locs)
-    .filter(l => typeof l.lat === 'number' && typeof l.lng === 'number')
-    .map(l => ll(l.lat, l.lng));
-  if (pts.length === 1) state.map.setView(pts[0], Math.max(state.map.getZoom(), 14));
-  if (pts.length > 1) state.map.fitBounds(pts, { padding: [70, 70], maxZoom: 15 });
-}
-
-function renderMapCard() {
-  const me = state.locs[state.user.id];
-  const otherId = state.partner && state.partner !== state.user.id ? state.partner : Object.keys(state.locs).find(k => k !== state.user.id);
-  const other = otherId ? state.locs[otherId] : null;
-
-  $('#loc-me .loc-time').textContent = me ? '更新于 ' + ago(me.updated_at) : '位置未共享';
-  $('#loc-other .loc-name').textContent = other && other.name ? other.name : state.partnerName;
-  $('#loc-other .loc-time').textContent = other ? '更新于 ' + ago(other.updated_at) : '位置未共享';
-  $('#loc-me .dot').style.background = state.accent;
-  $('#loc-other .dot').style.background = state.partnerAccent;
-
-  if (me && other) {
-    const d = haversine(me, other);
-    $('#loc-dist').textContent = d < 1 ? '两人相距 ' + Math.round(d * 1000) + ' 米' : '两人相距 ' + d.toFixed(1) + ' 公里';
-  } else {
-    $('#loc-dist').textContent = '';
-  }
-  $('#share-switch').checked = state.sharing;
-}
-
-$('#share-switch').addEventListener('change', e => {
-  if (e.target.checked) startSharing(); else stopSharing();
-});
-
-function startSharing() {
-  if (!navigator.geolocation) { toast('这台设备不支持定位'); e_uncheck(); return; }
-  if (state.watchId !== null) return;
-  state.sharing = true;
-  state.watchId = navigator.geolocation.watchPosition(
-    pos => pushLocation(pos),
-    err => {
-      state.sharing = false;
-      $('#share-switch').checked = false;
-      if (state.watchId !== null) { navigator.geolocation.clearWatch(state.watchId); state.watchId = null; }
-      toast(err.code === 1 ? '定位权限被拒绝，请在系统设置里允许' : '定位失败：' + err.message, 3200);
-    },
-    { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
-  );
-  renderMapCard();
-}
-function e_uncheck() { $('#share-switch').checked = false; }
-
-async function stopSharing() {
-  state.sharing = false;
-  if (state.watchId !== null) { navigator.geolocation.clearWatch(state.watchId); state.watchId = null; }
-  delete state.locs[state.user.id];
-  if (state.markers[state.user.id]) { state.map && state.map.removeLayer(state.markers[state.user.id]); delete state.markers[state.user.id]; }
-  renderMapCard();
-  await state.sb.from('locations').delete().eq('user_id', state.user.id);
-}
-
-async function pushLocation(pos) {
-  const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-  const now = Date.now();
-  const prev = state.lastLocPos;
-  const moved = prev ? haversine({ lat: prev.lat, lng: prev.lng }, { lat, lng }) * 1000 : 1e9;
-  if (now - state.lastLocPush < 8000 && moved < 25) return;
-  state.lastLocPush = now;
-  state.lastLocPos = { lat, lng };
-
-  const row = { user_id: state.user.id, name: state.name, lat, lng, accuracy, updated_at: new Date().toISOString() };
-  state.locs[state.user.id] = row;
-  renderMapCard();
-  drawMarkers();
-  const { error } = await state.sb.from('locations').upsert(row, { onConflict: 'user_id' });
-  if (error) console.warn(error.message);
-}
-
 /* ───────── 设置 ───────── */
 function openSettings() {
   $('#set-name').value = state.name || '';
@@ -882,7 +777,6 @@ $('#set-close').addEventListener('click', async () => {
   if (v && v !== state.name) {
     state.name = v;
     await state.sb.auth.updateUser({ data: { name: v, color: state.accent } });
-    if (state.locs[state.user.id]) pushLocation({ coords: { latitude: state.locs[state.user.id].lat, longitude: state.locs[state.user.id].lng, accuracy: 0 } });
     if (state.channel) state.channel.track({ name: v, at: Date.now() }).catch(() => { });
     renderChat(true);
   }
@@ -913,8 +807,6 @@ $('#viewer').addEventListener('click', e => { if (e.target.id === 'viewer' || e.
 /* ───────── 事件绑定 ───────── */
 function bindUI() {
   $$('.tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
-  // 每分钟刷新「x 分钟前」
-  setInterval(() => { if ($('#view-map').classList.contains('active')) renderMapCard(); }, 60000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && state.channel) state.channel.track({ name: state.name, at: Date.now() }).catch(() => { });
   });

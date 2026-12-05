@@ -1,5 +1,5 @@
 /* 互通 · Service Worker（离线外壳 + 自动更新） */
-const VERSION = 'link-v1.1.0';
+const VERSION = 'link-v1.2.0';
 const SHELL = [
   './',
   './index.html',
@@ -7,8 +7,6 @@ const SHELL = [
   './app.js',
   './manifest.webmanifest',
   './supabase.js',
-  './leaflet.js',
-  './leaflet.css',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png'
@@ -30,7 +28,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // Supabase / 地图瓦片：直接走网络
+  if (url.origin !== location.origin) return; // Supabase：直接走网络
 
   // 页面导航：先网络（拿最新版本），失败时回退缓存
   if (req.mode === 'navigate') {
