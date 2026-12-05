@@ -340,3 +340,18 @@ textarea{resize:none}
 .sheet{border-top:2px solid var(--fill)}
 .chat-empty{text-align:center;color:var(--sub);font-size:13.5px;line-height:1.9;padding:54px 24px 0}
 .chat-empty .empty-cute{width:96px;height:96px;margin-bottom:16px;opacity:.9}
+
+/* ══ 自定义聊天背景 ══ */
+#view-chat.has-bg::before{
+  content:'';position:absolute;inset:0;z-index:0;
+  background-image:var(--chat-bg);
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+}
+#view-chat.has-bg::after{
+  content:'';position:absolute;inset:0;z-index:1;
+  background:rgba(255,248,242,.5);backdrop-filter:blur(1.5px);
+}
+#view-chat.has-bg .chat-scroll{position:relative;z-index:2;background:none}
+@media (prefers-color-scheme: dark){
+  #view-chat.has-bg::after{background:rgba(16,12,11,.66)}
+}

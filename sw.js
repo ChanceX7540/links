@@ -1,5 +1,5 @@
 /* 互通 · Service Worker（离线外壳 + 自动更新） */
-const VERSION = 'link-v1.2.0';
+const VERSION = 'link-v1.3.0';
 const SHELL = [
   './',
   './index.html',

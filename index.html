@@ -214,7 +214,10 @@
       <span>我的名字（对方看到的名字）</span>
       <input id="set-name" placeholder="例如：小明" autocomplete="off">
     </label>
+    <button class="row-btn" id="set-bg">聊天背景（上传图片）</button>
+    <button class="row-btn hidden" id="set-bg-clear">恢复默认背景</button>
     <button class="row-btn" id="set-cfg">服务器地址 / 密钥</button>
+    <button class="row-btn danger" id="set-clear">清空聊天记录</button>
     <button class="row-btn danger" id="set-logout">退出登录</button>
     <button class="btn primary" id="set-close">完成</button>
     <p class="fineprint" id="set-fineprint"></p>
@@ -245,6 +248,7 @@
 <input type="file" id="file-camera" accept="image/*" capture="environment" class="hidden">
 <input type="file" id="file-photo" accept="image/*" class="hidden">
 <input type="file" id="file-any" class="hidden">
+<input type="file" id="file-bg" accept="image/*" class="hidden">
 
 <script src="supabase.js"></script>
 <script src="app.js"></script>

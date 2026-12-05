@@ -796,6 +796,84 @@ $('#set-logout').addEventListener('click', async () => {
   location.reload();
 });
 
+/* ───────── 聊天背景 & 清空记录 ───────── */
+const BG_KEY = 'link.bg';
+
+function applyChatBg(url) {
+  const v = $('#view-chat');
+  if (url) {
+    document.documentElement.style.setProperty('--chat-bg', 'url("' + url + '")');
+    v.classList.add('has-bg');
+    $('#set-bg-clear').classList.remove('hidden');
+  } else {
+    document.documentElement.style.removeProperty('--chat-bg');
+    v.classList.remove('has-bg');
+    $('#set-bg-clear').classList.add('hidden');
+  }
+}
+
+function initChatBg() {
+  let url = '';
+  try { url = localStorage.getItem(BG_KEY) || ''; } catch (e) {}
+  applyChatBg(url);
+}
+
+function shrinkImage(file, maxSide, quality) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const fr = new FileReader();
+    fr.onerror = () => reject(new Error('读取失败'));
+    fr.onload = () => { img.src = fr.result; };
+    img.onerror = () => reject(new Error('图片无法解析'));
+    img.onload = () => {
+      const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      resolve(c.toDataURL('image/jpeg', quality));
+    };
+    fr.readAsDataURL(file);
+  });
+}
+
+$('#set-bg').addEventListener('click', () => $('#file-bg').click());
+$('#file-bg').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  toast('处理中…');
+  try {
+    const url = await shrinkImage(f, 1400, 0.82);
+    try {
+      localStorage.setItem(BG_KEY, url);
+    } catch (err) {
+      toast('这张图太大，换一张小点的试试');
+      return;
+    }
+    applyChatBg(url);
+    toast('背景已更新');
+  } catch (err) {
+    toast('图片读取失败');
+  }
+});
+$('#set-bg-clear').addEventListener('click', () => {
+  try { localStorage.removeItem(BG_KEY); } catch (e) {}
+  applyChatBg('');
+  toast('已恢复默认背景');
+});
+
+$('#set-clear').addEventListener('click', async () => {
+  if (!confirm('清空全部聊天记录？\n两台手机会一起清空，清空后无法恢复。')) return;
+  const { error } = await state.sb.from('messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+  if (error) { toast('清空失败：' + error.message); return; }
+  state.messages = [];
+  renderChat(true);
+  toast('聊天记录已清空');
+});
+
+initChatBg();
+
 /* ───────── 图片查看 ───────── */
 function openViewer(src) {
   $('#viewer-img').src = src;
