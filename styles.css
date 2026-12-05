@@ -121,7 +121,7 @@ textarea{resize:none}
 .view.active{display:flex}
 
 /* ── 聊天 ── */
-.chat-scroll{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:6px 14px 10px}
+.chat-scroll{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:6px 14px 10px;overscroll-behavior:contain}
 .chat-list{display:flex;flex-direction:column;gap:2px;padding-bottom:6px}
 
 .day-sep{align-self:center;font-size:12px;color:var(--sub);margin:14px 0 10px;font-weight:500;
@@ -355,3 +355,8 @@ textarea{resize:none}
 @media (prefers-color-scheme: dark){
   #view-chat.has-bg::after{background:rgba(16,12,11,.66)}
 }
+/* ══ 发送状态：发送中 / 失败可重发 ══ */
+.msg[data-state="sending"] .bubble{opacity:.6;animation:none}
+.msg[data-state="failed"] .bubble{outline:1.5px solid var(--danger);outline-offset:1px;animation:none}
+.msg[data-state="failed"] .time{color:var(--danger);font-weight:600}
+.msg[data-state="failed"]{cursor:pointer}

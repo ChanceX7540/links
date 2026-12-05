@@ -213,10 +213,13 @@ function paintAccent(hex) {
 }
 
 /* ───────── 数据加载 ───────── */
-async function loadMessages() {
+async function loadMessages(silent) {
   const { data, error } = await state.sb.from('messages').select('*').order('created_at', { ascending: true }).limit(300);
-  if (error) { toast('消息加载失败：' + error.message); return; }
-  state.messages = data || [];
+  if (error) { if (!silent) toast('消息加载失败：' + error.message); return; }
+  // 保留还没发出去的本地消息，别被服务器数据冲掉
+  const pending = state.messages.filter(m => m.__state && m.__state !== 'sent');
+  const ids = new Set((data || []).map(m => m.id));
+  state.messages = (data || []).concat(pending.filter(m => !ids.has(m.id)));
   renderChat(true);
 }
 async function loadTodos() {
@@ -367,9 +370,12 @@ function msgEl(m, prev) {
 
   const t = document.createElement('div');
   t.className = 'time';
-  t.textContent = hhmm(m.created_at);
+  if (m.__state === 'sending') t.textContent = '发送中…';
+  else if (m.__state === 'failed') { t.textContent = '未发送 · 点这条重发'; t.classList.add('failed'); }
+  else t.textContent = hhmm(m.created_at);
   stack.appendChild(t);
   wrap.appendChild(stack);
+  wrap.dataset.state = m.__state || 'sent';
   return wrap;
 }
 
@@ -411,6 +417,8 @@ function renderChat(full) {
 function appendMessage(m) {
   const dk = dayKey(m.created_at);
   const list = $('#chat-list');
+  const empty = list.querySelector('.chat-empty');
+  if (empty) empty.remove();
   const nearBottom = isNearBottom();
   if (dk !== state.lastDay) {
     const sep = document.createElement('div');
@@ -464,13 +472,56 @@ async function sendText() {
 
   const row = {
     id: uid(), user_id: state.user.id, author: state.name,
-    body: text, created_at: new Date().toISOString()
+    body: text, created_at: new Date().toISOString(), __state: 'sending'
   };
   state.messages.push(row);
   appendMessage(row);
-  const { error } = await state.sb.from('messages').insert(row);
-  if (error) { toast('发送失败：' + error.message); }
+  const ok = await deliver(row);
+  if (!ok) {
+    toast('没发出去，点那条红字重发');
+    setTimeout(() => { if (row.__state === 'failed') deliver(row); }, 4000);
+  }
 }
+
+/* 真正落库：失败可重发，created_at 用服务器时间 */
+async function deliver(m) {
+  m.__state = 'sending';
+  updateMessageEl(m);
+  const payload = {
+    id: m.id, user_id: m.user_id, author: m.author, body: m.body ?? null,
+    file_path: m.file_path ?? null, file_name: m.file_name ?? null,
+    file_size: m.file_size ?? null, file_type: m.file_type ?? null
+  };
+  let error = null, data = null;
+  try {
+    const res = await state.sb.from('messages').insert(payload).select().single();
+    error = res.error; data = res.data;
+  } catch (e) { error = e; }
+  if (!error && data) {
+    Object.assign(m, data, { __state: 'sent' });
+    updateMessageEl(m);
+    return true;
+  }
+  m.__state = 'failed';
+  updateMessageEl(m);
+  console.warn('deliver failed:', error);
+  return false;
+}
+
+async function retryFailed() {
+  const list = state.messages.filter(m => m.__state === 'failed');
+  for (const m of list) await deliver(m);
+}
+window.addEventListener('online', retryFailed);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) retryFailed(); });
+
+/* 点未发送的消息 → 重发 */
+$('#chat-list').addEventListener('click', e => {
+  const el = e.target.closest('.msg');
+  if (!el || el.dataset.state !== 'failed') return;
+  const m = state.messages.find(x => x.id === el.dataset.id);
+  if (m) deliver(m);
+});
 
 /* ───────── 撤回 ───────── */
 const RECALL_WINDOW = 2 * 60 * 1000;
@@ -574,10 +625,11 @@ async function uploadFile(file) {
       file_path: path, file_name: name, file_size: blob.size, file_type: type,
       created_at: new Date().toISOString()
     };
+    row.__state = 'sending';
     state.messages.push(row);
     appendMessage(row);
-    const { error } = await state.sb.from('messages').insert(row);
-    if (error) throw error;
+    const ok = await deliver(row);
+    if (!ok) { toast('文件传上去了，但消息没发出去，点那条重发'); return; }
     signUrl(path);
   } catch (e) {
     toast('上传失败：' + (e.message || e), 3200);
@@ -885,8 +937,17 @@ $('#viewer').addEventListener('click', e => { if (e.target.id === 'viewer' || e.
 /* ───────── 事件绑定 ───────── */
 function bindUI() {
   $$('.tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && state.channel) state.channel.track({ name: state.name, at: Date.now() }).catch(() => { });
+  // iOS 切后台会掐掉 WebSocket：回前台补拉一次并检查连接
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !state.user) return;
+    if (state.channel) state.channel.track({ name: state.name, at: Date.now() }).catch(() => { });
+    try {
+      if (!state.channel || state.channel.state !== 'joined') {
+        try { await state.sb.removeAllChannels(); } catch (e) { }
+        subscribe();
+      }
+      await loadMessages(true);
+    } catch (e) { console.warn('resume failed', e); }
   });
 }
 
