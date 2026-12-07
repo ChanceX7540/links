@@ -395,7 +395,10 @@ function textBubble(text, out) {
   return b;
 }
 
-function renderChat(full) {
+async function renderChat(full) {
+  // 先把这一屏要用到的私有图/文件一次性批量签名，避免逐条请求
+  const needPaths = state.messages.map(m => m.file_path).filter(Boolean);
+  if (needPaths.length) await primeSigned(needPaths);
   const list = $('#chat-list');
   list.innerHTML = '';
   state.lastDay = '';
@@ -452,6 +455,25 @@ function scrollChat(smooth) {
 
 const SIGN_TTL = 60 * 60 * 24 * 7;        // 7 天
 const SIGN_MARGIN = 60 * 60;              // 到期前 1 小时重签
+
+/* 批量签名：一次请求签一屏要用的路径，结果进 state.signed */
+async function primeSigned(paths) {
+  const now = Date.now() / 1000;
+  const need = [...new Set(paths)].filter(p => {
+    const c = state.signed[p];
+    return !c || c.exp - now <= SIGN_MARGIN;
+  });
+  if (!need.length) return;
+  try {
+    const { data, error } = await state.sb.storage.from('files').createSignedUrls(need, SIGN_TTL);
+    if (error || !data) return;
+    for (const it of data) {
+      if (it && it.signedUrl && it.path) {
+        state.signed[it.path] = { url: it.signedUrl, exp: now + SIGN_TTL };
+      }
+    }
+  } catch (e) { /* 失败就走 signUrl 的单条兜底 */ }
+}
 
 async function signUrl(path, force) {
   if (!path) return null;
@@ -938,7 +960,7 @@ $('#set-bg-clear').addEventListener('click', () => {
 });
 
 $('#set-clear').addEventListener('click', async () => {
-  if (!confirm('清空全部聊天记录？\n两台手机会一起清空，清空后无法恢复。')) return;
+  if (!confirm('清空聊天记录？\n只会清掉你自己发出的消息，对方发的还在。清空后无法恢复。')) return;
   const { error } = await state.sb.from('messages').delete().neq('id', '00000000-0000-0000-0000-000000000000');
   if (error) { toast('清空失败：' + error.message); return; }
   state.messages = [];
