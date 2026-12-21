@@ -1,29 +1,49 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" style="color-scheme:dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>省考助手</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="省考助手">
-<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#101215" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#07080b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<!-- Tailwind CSS (CDN) + config -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: { extend: {
+      colors: {
+        ink: { DEFAULT: '#e8ebf2', 2: '#8b94a7', 3: '#5d6577' },
+        accent: { DEFAULT: '#6d7cff', 2: '#8b97ff', 3: '#5a6bff' }
+      },
+      fontFamily: { sans: ['-apple-system','BlinkMacSystemFont','SF Pro Text','Inter','PingFang SC','Hiragino Sans GB','Microsoft YaHei','system-ui','sans-serif'] },
+      borderRadius: { '2xl': '20px' }
+    } }
+  };
+</script>
+<!-- Lucide Icons (CDN) -->
+<script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js"></script>
+
 <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="font-sans">
+
+<div class="bg-aura" aria-hidden="true"></div>
 
 <header class="topbar">
   <div class="topbar-in">
-    <span class="ttl" id="topTitle">今日</span>
+    <div class="ttl-wrap">
+      <span class="ttl-dot"></span>
+      <span class="ttl" id="topTitle">今日</span>
+    </div>
     <button class="icon-btn" id="btnSet" aria-label="设置">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
-        <path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h8M16 17h4"/>
-        <circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="14" cy="17" r="2"/>
-      </svg>
+      <i data-lucide="sliders-horizontal" class="ic"></i>
     </button>
   </div>
 </header>
@@ -32,18 +52,21 @@
 
 <!-- ══════════ 今日 ══════════ -->
 <section class="screen on" id="sc-today">
-  <div class="hero">
-    <div class="hero-lbl">距笔试（预计 3/13 周六）</div>
-    <div class="hero-num"><span id="cdDays">--</span><small>天</small></div>
+  <div class="card c-hero">
+    <div class="hero-top">
+      <div class="hero-lbl">距笔试（预计 3/13 周六）</div>
+      <span class="pill"><i data-lucide="target" class="ic-xs"></i>2027 福建省考</span>
+    </div>
+    <div class="hero-num"><span id="cdDays" class="num">--</span><small>天</small></div>
     <div class="hero-sub" id="cdSub">行测 9:00–11:00 · 申论 14:00–16:30 · 次日公安专业科目</div>
   </div>
 
-  <div class="card">
+  <div class="card c-focus">
     <div class="card-h"><span>今天学什么</span><span class="hint" id="todayIdx"></span></div>
     <div class="focus" id="focusBox"></div>
   </div>
 
-  <div class="card">
+  <div class="card c-checkin">
     <div class="card-h"><span>打卡</span><span class="hint" id="streakHint"></span></div>
     <form id="ckForm" class="form">
       <input class="inp" id="ckWhat" maxlength="30" placeholder="学了什么（≤20 字）" autocomplete="off">
@@ -54,12 +77,12 @@
         <button type="button" data-s="❌">❌ 没学</button>
       </div>
       <input class="inp" id="ckNote" maxlength="80" placeholder="卡点（一句话，可不填）" autocomplete="off">
-      <button class="btn" type="submit">记一下</button>
+      <button class="btn" type="submit"><i data-lucide="check" class="ic-sm"></i>记一下</button>
     </form>
     <div class="week" id="weekGrid"></div>
   </div>
 
-  <div class="card">
+  <div class="card c-recent">
     <div class="card-h"><span>近 7 天</span><span class="hint">只填过的才会出现</span></div>
     <div id="recentList" class="list"></div>
   </div>
@@ -67,7 +90,7 @@
 
 <!-- ══════════ 计划 ══════════ -->
 <section class="screen" id="sc-plan">
-  <div class="card">
+  <div class="card c-tasks">
     <div class="card-h"><span>本周任务</span><span class="hint" id="wkLabel"></span></div>
     <div id="taskList" class="tasks"></div>
     <div class="addrow">
@@ -77,12 +100,12 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card c-phases">
     <div class="card-h"><span>三阶段</span><span class="hint">今天在阶段里</span></div>
     <div id="phaseBox" class="phases"></div>
   </div>
 
-  <div class="card">
+  <div class="card c-miles">
     <div class="card-h"><span>硬节点</span><span class="hint">按 2026 年公告推算</span></div>
     <div id="milestoneBox" class="list"></div>
   </div>
@@ -90,7 +113,7 @@
 
 <!-- ══════════ 错题 ══════════ -->
 <section class="screen" id="sc-wrong">
-  <div class="card">
+  <div class="card c-wrong">
     <div class="card-h"><span>已记</span><span class="hint" id="wCount"></span></div>
     <div class="chips" id="wFilter">
       <button data-f="all" class="on">全部</button>
@@ -99,15 +122,18 @@
       <button data-f="公安">公安</button>
       <button data-f="未掌握">未掌握</button>
     </div>
-    <input class="inp" id="wSearch" placeholder="搜题干 / 考点 / 错因">
+    <div class="search-wrap">
+      <i data-lucide="search" class="ic-xs"></i>
+      <input class="inp" id="wSearch" placeholder="搜题干 / 考点 / 错因">
+    </div>
     <div id="wList" class="wlist"></div>
   </div>
-  <button class="fab" id="wAdd">＋ 记错题</button>
+  <button class="fab" id="wAdd"><i data-lucide="plus" class="ic-sm"></i>记错题</button>
 </section>
 
 <!-- ══════════ 问 ══════════ -->
 <section class="screen" id="sc-ask">
-  <div class="chips" id="askModes">
+  <div class="chips ask-modes" id="askModes">
     <button data-m="qa" class="on">答疑</button>
     <button data-m="grade">批改申论</button>
     <button data-m="grade2">批改公安情境</button>
@@ -116,17 +142,17 @@
   <div id="chat" class="chat"></div>
   <form id="askForm" class="composer">
     <textarea id="askIn" rows="1" placeholder="题目 / 你的作答 / 这周的情况…"></textarea>
-    <button class="send" type="submit" aria-label="发送">↑</button>
+    <button class="send" type="submit" aria-label="发送"><i data-lucide="arrow-up" class="ic-sm"></i></button>
   </form>
 </section>
 
 </main>
 
 <nav class="tabbar" id="tabbar">
-  <button data-t="today" class="on"><span>今日</span></button>
-  <button data-t="plan"><span>计划</span></button>
-  <button data-t="wrong"><span>错题</span></button>
-  <button data-t="ask"><span>问</span></button>
+  <button data-t="today" class="on"><i data-lucide="calendar-days" class="ic"></i><span>今日</span></button>
+  <button data-t="plan"><i data-lucide="list-checks" class="ic"></i><span>计划</span></button>
+  <button data-t="wrong"><i data-lucide="notebook-tabs" class="ic"></i><span>错题</span></button>
+  <button data-t="ask"><i data-lucide="sparkles" class="ic"></i><span>问</span></button>
 </nav>
 
 <!-- ══════════ 设置 ══════════ -->
@@ -134,24 +160,24 @@
 <div class="sheet" id="setSheet">
   <div class="sheet-h"><b>设置</b><button class="linkbtn" id="setClose">关闭</button></div>
   <div class="sheet-body">
-    <label class="fld">AI 接口地址（OpenAI 兼容）
+    <label class="fld"><span><i data-lucide="link" class="ic-xs"></i>AI 接口地址（OpenAI 兼容）</span>
       <input class="inp" id="sBase" placeholder="https://api.deepseek.com/v1">
     </label>
-    <label class="fld">模型
+    <label class="fld"><span><i data-lucide="cpu" class="ic-xs"></i>模型</span>
       <input class="inp" id="sModel" placeholder="deepseek-chat">
     </label>
-    <label class="fld">API Key（只存在这台手机上，不上传）
+    <label class="fld"><span><i data-lucide="key-round" class="ic-xs"></i>API Key（只存在这台手机上，不上传）</span>
       <input class="inp" id="sKey" type="password" placeholder="sk-…">
     </label>
-    <label class="fld">笔试日期
+    <label class="fld"><span><i data-lucide="calendar" class="ic-xs"></i>笔试日期</span>
       <input class="inp" id="sDate" type="date">
     </label>
     <div class="setrow">
-      <button class="btn ghost" id="sExport">导出备份</button>
-      <label class="btn ghost" for="sImport">导入备份</label>
+      <button class="btn ghost" id="sExport"><i data-lucide="upload" class="ic-xs"></i>导出备份</button>
+      <label class="btn ghost" for="sImport"><i data-lucide="download" class="ic-xs"></i>导入备份</label>
       <input type="file" id="sImport" accept="application/json" hidden>
     </div>
-    <button class="btn" id="sSave">保存</button>
+    <button class="btn" id="sSave"><i data-lucide="check" class="ic-sm"></i>保存</button>
     <p class="tiny">数据只在本机浏览器里。换手机前先「导出备份」；用了别的 AI 供应商（通义、Kimi、GLM、OpenAI 等）都兼容，把地址和模型名改掉就行。没有 Key 也能用打卡 / 计划 / 错题本，答疑页会把问题复制到剪贴板，粘到 Hermes 里问我。</p>
   </div>
 </div>
@@ -169,11 +195,15 @@
     <input class="inp" id="wMine" placeholder="我选的 / 我写的">
     <input class="inp" id="wAns" placeholder="正确答案 / 参考答案要点">
     <input class="inp" id="wWhy" placeholder="错因：公式 / 审题 / 计算 / 取舍 / 没学过">
-    <button class="btn" id="wSave">保存</button>
+    <button class="btn" id="wSave"><i data-lucide="check" class="ic-sm"></i>保存</button>
     <button class="btn ghost danger" id="wDel" hidden>删除这道题</button>
   </div>
 </div>
 
 <script src="app.js"></script>
+<script>
+  try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+  addEventListener('load', function () { try { if (window.lucide) lucide.createIcons(); } catch (e) {} });
+</script>
 </body>
 </html>
