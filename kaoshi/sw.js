@@ -1,6 +1,6 @@
 /* 省考助手 · Service Worker */
-const VERSION = 'v1.0.4';
-const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
+const VERSION = 'v1.0.5';
+const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'focus.js', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

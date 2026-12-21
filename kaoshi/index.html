@@ -64,6 +64,7 @@
   <div class="card c-focus">
     <div class="card-h"><span>今天学什么</span><span class="hint" id="todayIdx"></span></div>
     <div class="focus" id="focusBox"></div>
+    <button class="btn ghost sm focus-start" id="btnFocus" type="button"><i data-lucide="timer" class="ic-sm"></i>开始专注</button>
   </div>
 
   <div class="card c-checkin">
@@ -152,7 +153,7 @@
   <button data-t="today" class="on"><i data-lucide="calendar-days" class="ic"></i><span>今日</span></button>
   <button data-t="plan"><i data-lucide="list-checks" class="ic"></i><span>计划</span></button>
   <button data-t="wrong"><i data-lucide="notebook-tabs" class="ic"></i><span>错题</span></button>
-  <button data-t="ask"><i data-lucide="sparkles" class="ic"></i><span>问</span></button>
+  <button data-t="ask"><i data-lucide="sparkles" class="ic"></i><span>答疑</span></button>
 </nav>
 
 <!-- ══════════ 设置 ══════════ -->
@@ -201,6 +202,7 @@
 </div>
 
 <script src="app.js"></script>
+<script src="focus.js"></script>
 <script>
   try { if (window.lucide) lucide.createIcons(); } catch (e) {}
   addEventListener('load', function () { try { if (window.lucide) lucide.createIcons(); } catch (e) {} });
